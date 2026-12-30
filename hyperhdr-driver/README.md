@@ -64,7 +64,8 @@ Notes:
 
 **LED hardware -> ambiglow**, LED count to match your panel (46 on the 34M2C8600).
 Everything else is optional and expert-level: `vendorId` (0x0CF2), `productId` (0xA201),
-`address` (0xC450), `interface` (0).
+`address` (0xC450), `interface` (0). Monitors that use product ID 0xB201 (49M2C8900L) are
+found automatically.
 
 Generate the LED layout with `../hyperhdr-layout.py` exactly as with the bridge.
 
@@ -73,7 +74,6 @@ it starts.
 
 ## Upstream
 
-Not submitted yet. Worth opening an issue first: HyperHDR removed its Hyperion-inherited
-USB drivers (the `rawhid`, `lightpack` and `paintpack` schemas are still registered but
-their sources are gone), so it is worth asking whether a USB driver is wanted before
-sending a PR.
+Proposed in [awawa-dev/HyperHDR#1598](https://github.com/awawa-dev/HyperHDR/issues/1598).
+The current version is the `ambiglow-driver` branch of
+[grigosback/HyperHDR](https://github.com/grigosback/HyperHDR/tree/ambiglow-driver).

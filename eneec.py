@@ -2,7 +2,8 @@
 """ENE EC register access over USB for Philips Evnia monitors.
 
 The Ambiglow LEDs are driven by an ENE 6K7732 MCU inside the monitor, which
-appears on the monitor's USB upstream as 0cf2:a201. Its interface 0 is
+appears on the monitor's USB upstream as 0cf2:a201 (0cf2:b201 on the
+49M2C8900L). Its interface 0 is
 vendor-specific with no endpoints and no kernel driver bound, so registers are
 read and written with plain USB control transfers.
 
@@ -15,7 +16,8 @@ Transfers larger than 4096 bytes are split; the device auto-increments internall
 """
 import usb.core
 
-VID, PID = 0x0CF2, 0xA201
+VID = 0x0CF2
+PIDS = (0xA201, 0xB201)  # 34M2C8600, 49M2C8900L
 
 RT_WRITE, REQ_WRITE = 0x40, 0x80
 RT_READ, REQ_READ = 0xC0, 0x81
@@ -35,13 +37,15 @@ class DeviceNotFound(Exception):
 
 def open_dev():
     """Find the ENE MCU. Raises DeviceNotFound if the monitor's USB is down."""
-    d = usb.core.find(idVendor=VID, idProduct=PID)
-    if d is None:
-        raise DeviceNotFound(
-            f"ENE {VID:04x}:{PID:04x} not found - is the monitor's USB upstream "
-            "connected to this machine? DisplayPort alone is not enough."
-        )
-    return d
+    for pid in PIDS:
+        d = usb.core.find(idVendor=VID, idProduct=pid)
+        if d is not None:
+            return d
+    ids = " or ".join(f"{VID:04x}:{pid:04x}" for pid in PIDS)
+    raise DeviceNotFound(
+        f"ENE {ids} not found - is the monitor's USB upstream "
+        "connected to this machine? DisplayPort alone is not enough."
+    )
 
 
 def read_regs(dev, addr, length, timeout=2000):
@@ -72,5 +76,5 @@ def chip_id(dev):
 
 if __name__ == "__main__":
     d = open_dev()
-    print(f"ENE MCU {VID:04x}:{PID:04x}  chip id 0x{chip_id(d)}")
+    print(f"ENE MCU {d.idVendor:04x}:{d.idProduct:04x}  chip id 0x{chip_id(d)}")
     print(f"source buffer @0x{ADDR_SOURCE:04X}: {read_regs(d, ADDR_SOURCE, 12).hex(' ')} ...")

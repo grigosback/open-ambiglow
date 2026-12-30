@@ -1,4 +1,4 @@
-From 0a2cea86d8c1e92ad26cdc6919aa8e9961a0f931 Mon Sep 17 00:00:00 2001
+From 0c4bc5091b2e1a0c94785968e313952cba57a27f Mon Sep 17 00:00:00 2001
 From: Lucas Mariano Grigolato <git@lucasgrigolato.dev>
 Date: Sat, 29 Aug 2026 15:31:19 +0200
 Subject: [PATCH] Add Ambiglow LED driver for Philips Evnia monitors
@@ -6,10 +6,10 @@ Subject: [PATCH] Add Ambiglow LED driver for Philips Evnia monitors
 ---
  .../led-drivers/other/DriverOtherAmbiglow.h   |  87 +++++
  sources/led-drivers/LedDeviceSchemas.qrc      |   1 +
- .../led-drivers/other/DriverOtherAmbiglow.cpp | 302 ++++++++++++++++++
+ .../led-drivers/other/DriverOtherAmbiglow.cpp | 332 ++++++++++++++++++
  .../led-drivers/schemas/schema-ambiglow.json  |  42 +++
  www/i18n/en.json                              |   4 +
- 5 files changed, 436 insertions(+)
+ 5 files changed, 466 insertions(+)
  create mode 100644 include/led-drivers/other/DriverOtherAmbiglow.h
  create mode 100644 sources/led-drivers/other/DriverOtherAmbiglow.cpp
  create mode 100644 sources/led-drivers/schemas/schema-ambiglow.json
@@ -121,10 +121,10 @@ index 562fd03..f66cfa9 100644
  		<file alias="schema-atmo">schemas/schema-atmo.json</file>
 diff --git a/sources/led-drivers/other/DriverOtherAmbiglow.cpp b/sources/led-drivers/other/DriverOtherAmbiglow.cpp
 new file mode 100644
-index 0000000..1c1f271
+index 0000000..586f2e9
 --- /dev/null
 +++ b/sources/led-drivers/other/DriverOtherAmbiglow.cpp
-@@ -0,0 +1,302 @@
+@@ -0,0 +1,332 @@
 +/* DriverOtherAmbiglow.cpp
 +*
 +*  MIT License
@@ -153,7 +153,9 @@ index 0000000..1c1f271
 + */
 +
 +#ifndef PCH_ENABLED
++	#include <algorithm>
 +	#include <cstring>
++	#include <iterator>
 +#endif
 +
 +#ifdef _WIN32
@@ -175,6 +177,12 @@ index 0000000..1c1f271
 +	// Philips Evnia monitors: the ENE MCU on the monitor's internal USB hub
 +	constexpr int DEFAULT_VENDOR_ID = 0x0CF2;
 +	constexpr int DEFAULT_PRODUCT_ID = 0xA201;
++
++	// The product ID depends on the monitor model, the protocol is the same
++	constexpr int KNOWN_PRODUCT_IDS[] = {
++		0xA201,		// 34M2C8600
++		0xB201		// 49M2C8900L
++	};
 +
 +	// Vendor interface: no endpoints, control transfers only
 +	constexpr int DEFAULT_INTERFACE = 0;
@@ -339,8 +347,30 @@ index 0000000..1c1f271
 +		return -1;
 +	}
 +
++	int productId = _productId;
 +	_deviceHandle = _fun_libusb_open_device_with_vid_pid(_usbContext,
-+							static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(_productId));
++							static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(productId));
++
++	// The default ID may belong to another model, so try the other known ones. A custom ID is used as it is.
++	if (_deviceHandle == nullptr && _vendorId == DEFAULT_VENDOR_ID &&
++		std::find(std::begin(KNOWN_PRODUCT_IDS), std::end(KNOWN_PRODUCT_IDS), _productId) != std::end(KNOWN_PRODUCT_IDS))
++	{
++		for (int candidate : KNOWN_PRODUCT_IDS)
++		{
++			if (candidate == _productId)
++			{
++				continue;
++			}
++
++			_deviceHandle = _fun_libusb_open_device_with_vid_pid(_usbContext,
++									static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(candidate));
++			if (_deviceHandle != nullptr)
++			{
++				productId = candidate;
++				break;
++			}
++		}
++	}
 +
 +	if (_deviceHandle == nullptr)
 +	{
@@ -368,7 +398,7 @@ index 0000000..1c1f271
 +		return -1;
 +	}
 +
-+	Info(_log, "Opened Ambiglow device {:04x}:{:04x}", _vendorId, _productId);
++	Info(_log, "Opened Ambiglow device {:04x}:{:04x}", _vendorId, productId);
 +
 +	_isDeviceReady = true;
 +	return 0;
@@ -491,5 +521,5 @@ index d7272d5..f4d5d21 100644
    "edt_dev_spec_transistionTimeExtra_title": "Extra time darkness",
    "edt_dev_spec_transistionTime_title": "Transition time",
 -- 
-2.55.0
+2.56.1
 

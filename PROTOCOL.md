@@ -11,7 +11,7 @@ at the protocol level but silently ignore them — readback never changes.
 The LEDs are driven by an **ENE 6K7732** MCU inside the monitor, reachable over the
 monitor's USB upstream:
 
-    usb 0cf2:a201  "ENE 6K7732"
+    usb 0cf2:a201  "ENE 6K7732"     (34M2C8600; the 49M2C8900L reports 0cf2:b201)
       interface 0 : vendor-specific, 0 endpoints, no kernel driver  <-- control channel
       interface 1 : HID, vendor usage page 0xFF72, report ID 0xEC   <-- not the command path
 

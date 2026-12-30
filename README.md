@@ -22,7 +22,7 @@ codes (`E0`, `F2`, `ED`, …) and they accept writes, but silently discard them 
 never changes. That is a dead end.
 
 The LEDs are driven by an **ENE 6K7732** MCU *inside the monitor*, which appears on the
-monitor's USB upstream as `0cf2:a201`. Its interface 0 is vendor-specific with zero
+monitor's USB upstream as `0cf2:a201` (`0cf2:b201` on the 49M2C8900L). Its interface 0 is vendor-specific with zero
 endpoints and no kernel driver bound, so libusb can claim it without detaching anything.
 Registers are read and written with plain USB control transfers:
 
@@ -104,9 +104,11 @@ HDR output. Install notes, config, and LED layout: **[HYPERHDR.md](HYPERHDR.md)*
 
 ## Supported models
 
-`models.json` carries LED layouts for 19 Evnia models. Only the **34M2C8600** has been
-tested on real hardware — the rest are transcribed from the layout table shipped with
-Precision Center and should work, but reports are welcome.
+`models.json` carries LED layouts for 19 Evnia models. The **34M2C8600** has been tested
+on real hardware, and a user reports the scripts working on the **49M2C8900L** from macOS
+([#1](https://github.com/grigosback/open-ambiglow/issues/1)). The rest are transcribed
+from the layout table shipped with Precision Center and should work, but reports are
+welcome.
 
 **The buffer order is the field order in Philips' layout table**, not left-to-right:
 

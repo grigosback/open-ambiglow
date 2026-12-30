@@ -26,7 +26,9 @@
  */
 
 #ifndef PCH_ENABLED
+	#include <algorithm>
 	#include <cstring>
+	#include <iterator>
 #endif
 
 #ifdef _WIN32
@@ -48,6 +50,12 @@ namespace
 	// Philips Evnia monitors: the ENE MCU on the monitor's internal USB hub
 	constexpr int DEFAULT_VENDOR_ID = 0x0CF2;
 	constexpr int DEFAULT_PRODUCT_ID = 0xA201;
+
+	// The product ID depends on the monitor model, the protocol is the same
+	constexpr int KNOWN_PRODUCT_IDS[] = {
+		0xA201,		// 34M2C8600
+		0xB201		// 49M2C8900L
+	};
 
 	// Vendor interface: no endpoints, control transfers only
 	constexpr int DEFAULT_INTERFACE = 0;
@@ -212,8 +220,30 @@ int DriverOtherAmbiglow::open()
 		return -1;
 	}
 
+	int productId = _productId;
 	_deviceHandle = _fun_libusb_open_device_with_vid_pid(_usbContext,
-							static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(_productId));
+							static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(productId));
+
+	// The default ID may belong to another model, so try the other known ones. A custom ID is used as it is.
+	if (_deviceHandle == nullptr && _vendorId == DEFAULT_VENDOR_ID &&
+		std::find(std::begin(KNOWN_PRODUCT_IDS), std::end(KNOWN_PRODUCT_IDS), _productId) != std::end(KNOWN_PRODUCT_IDS))
+	{
+		for (int candidate : KNOWN_PRODUCT_IDS)
+		{
+			if (candidate == _productId)
+			{
+				continue;
+			}
+
+			_deviceHandle = _fun_libusb_open_device_with_vid_pid(_usbContext,
+									static_cast<uint16_t>(_vendorId), static_cast<uint16_t>(candidate));
+			if (_deviceHandle != nullptr)
+			{
+				productId = candidate;
+				break;
+			}
+		}
+	}
 
 	if (_deviceHandle == nullptr)
 	{
@@ -241,7 +271,7 @@ int DriverOtherAmbiglow::open()
 		return -1;
 	}
 
-	Info(_log, "Opened Ambiglow device {:04x}:{:04x}", _vendorId, _productId);
+	Info(_log, "Opened Ambiglow device {:04x}:{:04x}", _vendorId, productId);
 
 	_isDeviceReady = true;
 	return 0;
